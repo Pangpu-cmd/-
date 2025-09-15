@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>音乐推荐系统</title>
+    <style>
+        /* 基础样式重置 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+
+        body {
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            padding: 30px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        /* 搜索区域 */
+        .search-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        #search-input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+
+        #search-btn {
+            padding: 0 25px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+
+        #search-btn:hover {
+            background: #2980b9;
+        }
+
+        #search-results {
+            margin-top: 10px;
+            border: 1px solid #eee;
+            border-radius: 5px;
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        #search-results ul {
+            list-style: none;
+        }
+
+        #search-results li {
+            padding: 10px;
+            cursor: pointer;
+            border-bottom: 1px solid #eee;
+        }
+
+        #search-results li:hover {
+            background: #f9f9f9;
+        }
+
+        /* 推荐类型切换 */
+        .recommendation-types {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .recommendation-types button {
+            flex: 1;
+            padding: 12px;
+            background: #ecf0f1;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .recommendation-types button.active {
+            background: #3498db;
+            color: white;
+        }
+
+        /* 输入区域 */
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        .input-group label {
+            font-weight: bold;
+            min-width: 80px;
+        }
+
+        .input-group input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+
+        .recommend-btn {
+            padding: 10px 20px;
+            background: #2ecc71;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .recommend-btn:hover {
+            background: #27ae60;
+        }
+
+        /* 推荐结果 */
+        .recommendations {
+            margin-top: 30px;
+        }
+
+        .chart-container {
+            height: 400px;
+            margin-bottom: 30px;
+        }
+
+        #recommendation-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        #recommendation-table th,
+        #recommendation-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        #recommendation-table th {
+            background: #f8f9fa;
+            font-weight: bold;
+        }
+
+        #recommendation-table tr:hover {
+            background: #f9f9f9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>音乐推荐系统</h1>
+            <p>学号: 202212400441</p>
+        </header>
+
+        <!-- 搜索区域 -->
+        <div class="search-section">
+            <input type="text" id="search-input" placeholder="输入歌曲名称或ID...">
+            <button id="search-btn">搜索</button>
+        </div>
+        <div id="search-results"></div>
+
+        <!-- 推荐类型切换 -->
+        <div class="recommendation-types">
+            <button class="active" data-type="popular">热门推荐</button>
+            <button data-type="content">基于内容推荐</button>
+            <button data-type="collab">协同过滤推荐</button>
+        </div>
+
+        <!-- 输入区域 -->
+        <div class="input-section">
+            <div id="content-input" class="input-group" style="display:none;">
+                <label for="song-id">歌曲ID:</label>
+                <input type="text" id="song-id" placeholder="输入要推荐的歌曲ID">
+                <button id="content-recommend-btn" class="recommend-btn">获取推荐</button>
+            </div>
+
+            <div id="collab-input" class="input-group" style="display:none;">
+                <label for="user-id">用户ID:</label>
+                <input type="text" id="user-id" placeholder="输入用户ID">
+                <button id="collab-recommend-btn" class="recommend-btn">获取推荐</button>
+            </div>
+        </div>
+
+        <!-- 推荐结果展示 -->
+        <div class="recommendations">
+            <h2>推荐结果</h2>
+            <div class="chart-container">
+                <canvas id="recommendation-chart"></canvas>
+            </div>
+            <table id="recommendation-table">
+                <thead>
+                    <tr>
+                        <th>歌曲ID</th>
+                        <th>播放次数</th>
+                        <th>相似度</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- 动态内容将通过JavaScript填充 -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 引入Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        // 全局图表实例
+        let recommendationChart = null;
+
+        // DOM加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 默认显示热门推荐
+            loadPopularRecommendations();
+
+            // 搜索功能
+            setupSearch();
+
+            // 推荐类型切换
+            setupRecommendationTypeToggle();
+
+            // 推荐按钮事件
+            setupRecommendButtons();
+        });
+
+        // 加载热门推荐
+        function loadPopularRecommendations() {
+            // 模拟数据 - 实际应从后端API获取
+            const mockData = [
+                {id: "SONG_001", play_count: 1560, similarity: 0.95},
+                {id: "SONG_002", play_count: 1280, similarity: 0.93},
+                {id: "SONG_003", play_count: 980, similarity: 0.91},
+                {id: "SONG_004", play_count: 760, similarity: 0.89},
+                {id: "SONG_005", play_count: 620, similarity: 0.87}
+            ];
+
+            updateRecommendationDisplay(mockData);
+        }
+
+        // 设置搜索功能
+        function setupSearch() {
+            const searchBtn = document.getElementById('search-btn');
+            const searchInput = document.getElementById('search-input');
+
+            const performSearch = () => {
+                const query = searchInput.value.trim();
+                if (!query) return;
+
+                console.log('正在搜索:', query);
+                // 实际应发送请求到后端API
+
+                // 模拟搜索结果
+                const mockResults = [
+                    `搜索结果1 - ${query}`,
+                    `搜索结果2 - ${query}`,
+                    `搜索结果3 - ${query}`
+                ];
+
+                displaySearchResults(mockResults);
+            };
+
+            searchBtn.addEventListener('click', performSearch);
+            searchInput.addEventListener('keyup', (e) => {
+                if (e.key === 'Enter') performSearch();
+            });
+        }
+
+        // 显示搜索结果
+        function displaySearchResults(results) {
+            const resultsContainer = document.getElementById('search-results');
+            resultsContainer.innerHTML = '';
+
+            if (results.length === 0) {
+                resultsContainer.innerHTML = '<p>没有找到匹配的歌曲</p>';
+                resultsContainer.style.display = 'block';
+                return;
+            }
+
+            const ul = document.createElement('ul');
+            results.forEach(result => {
+                const li = document.createElement('li');
+                li.textContent = result;
+                li.addEventListener('click', function() {
+                    document.getElementById('song-id').value = result.split(' - ')[0];
+                    document.getElementById('search-input').value = '';
+                    resultsContainer.style.display = 'none';
+                });
+                ul.appendChild(li);
+            });
+
+            resultsContainer.appendChild(ul);
+            resultsContainer.style.display = 'block';
+        }
+
+        // 设置推荐类型切换
+        function setupRecommendationTypeToggle() {
+            const typeButtons = document.querySelectorAll('.recommendation-types button');
+
+            typeButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    // 更新按钮状态
+                    typeButtons.forEach(btn => btn.classList.remove('active'));
+                    this.classList.add('active');
+
+                    // 隐藏所有输入区域
+                    document.querySelectorAll('.input-group').forEach(group => {
+                        group.style.display = 'none';
+                    });
+
+                    // 显示对应的输入区域
+                    const type = this.getAttribute('data-type');
+                    if (type === 'content') {
+                        document.getElementById('content-input').style.display = 'flex';
+                    } else if (type === 'collab') {
+                        document.getElementById('collab-input').style.display = 'flex';
+                    } else if (type === 'popular') {
+                        loadPopularRecommendations();
+                    }
+                });
+            });
+        }
+
+        // 设置推荐按钮事件
+        function setupRecommendButtons() {
+            // 内容推荐按钮
+            document.getElementById('content-recommend-btn').addEventListener('click', function() {
+                const songId = document.getElementById('song-id').value.trim();
+                if (!songId) {
+                    alert('请输入歌曲ID');
+                    return;
+                }
+
+                console.log('获取内容推荐:', songId);
+                fetchContentRecommendations(songId);
+            });
+
+            // 协同过滤推荐按钮
+            document.getElementById('collab-recommend-btn').addEventListener('click', function() {
+                const userId = document.getElementById('user-id').value.trim();
+                if (!userId) {
+                    alert('请输入用户ID');
+                    return;
+                }
+
+                console.log('获取协同过滤推荐:', userId);
+                fetchCollaborativeRecommendations(userId);
+            });
+        }
+
+        // 获取内容推荐
+        function fetchContentRecommendations(songId) {
+            // 模拟API请求 - 实际应使用fetch
+            console.log(`正在请求内容推荐，歌曲ID: ${songId}`);
+
+            // 模拟响应数据
+            setTimeout(() => {
+                const mockData = [
+                    {id: `CONTENT_${songId}_1`, play_count: Math.floor(Math.random() * 1000), similarity: 0.98},
+                    {id: `CONTENT_${songId}_2`, play_count: Math.floor(Math.random() * 1000), similarity: 0.96},
+                    {id: `CONTENT_${songId}_3`, play_count: Math.floor(Math.random() * 1000), similarity: 0.94},
+                    {id: `CONTENT_${songId}_4`, play_count: Math.floor(Math.random() * 1000), similarity: 0.92},
+                    {id: `CONTENT_${songId}_5`, play_count: Math.floor(Math.random() * 1000), similarity: 0.90}
+                ];
+
+                updateRecommendationDisplay(mockData);
+            }, 500);
+        }
+
+        // 获取协同过滤推荐
+        function fetchCollaborativeRecommendations(userId) {
+            // 模拟API请求
+            console.log(`正在请求协同过滤推荐，用户ID: ${userId}`);
+
+            // 模拟响应数据
+            setTimeout(() => {
+                const mockData = [
+                    {id: `COLLAB_${userId}_1`, play_count: Math.floor(Math.random() * 1000), similarity: 0.97},
+                    {id: `COLLAB_${userId}_2`, play_count: Math.floor(Math.random() * 1000), similarity: 0.95},
+                    {id: `COLLAB_${userId}_3`, play_count: Math.floor(Math.random() * 1000), similarity: 0.93},
+                    {id: `COLLAB_${userId}_4`, play_count: Math.floor(Math.random() * 1000), similarity: 0.91},
+                    {id: `COLLAB_${userId}_5`, play_count: Math.floor(Math.random() * 1000), similarity: 0.89}
+                ];
+
+                updateRecommendationDisplay(mockData);
+            }, 500);
+        }
+
+        // 更新推荐显示
+        function updateRecommendationDisplay(data) {
+            updateRecommendationTable(data);
+            updateRecommendationChart(data);
+        }
+
+        // 更新推荐表格
+        function updateRecommendationTable(data) {
+            const tbody = document.querySelector('#recommendation-table tbody');
+            tbody.innerHTML = '';
+
+            data.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${item.id}</td>
+                    <td>${item.play_count}</td>
+                    <td>${item.similarity.toFixed(2)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // 更新推荐图表
+        function updateRecommendationChart(data) {
+            const ctx = document.getElementById('recommendation-chart').getContext('2d');
+
+            // 销毁旧图表
+            if (recommendationChart) {
+                recommendationChart.destroy();
+            }
+
+            // 准备图表数据
+            const labels = data.map(item => item.id.substring(0, 10) + (item.id.length > 10 ? '...' : ''));
+            const playCounts = data.map(item => item.play_count);
+            const similarities = data.map(item => item.similarity * 100);
+
+            // 创建新图表
+            recommendationChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: '播放次数',
+                            data: playCounts,
+                            backgroundColor: 'rgba(54, 162, 235, 0.7)',
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            borderWidth: 1,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: '相似度(%)',
+                            data: similarities,
+                            backgroundColor: 'rgba(255, 99, 132, 0.7)',
+                            borderColor: 'rgba(255, 99, 132, 1)',
+                            borderWidth: 1,
+                            type: 'line',
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: {
+                                display: true,
+                                text: '播放次数'
+                            }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            min: 0,
+                            max: 100,
+                            grid: {
+                                drawOnChartArea: false
+                            },
+                            title: {
+                                display: true,
+                                text: '相似度(%)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
